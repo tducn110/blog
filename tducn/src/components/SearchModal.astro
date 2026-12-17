@@ -145,10 +145,10 @@ import { Search, X } from 'lucide-astro';
           <div class="text-[11px] font-bold text-text-muted uppercase tracking-wider mb-2">Recent Posts</div>
           <div class="space-y-1">
             ${postsData.slice(0, 3).map(p => `
-              <a href="/posts/${p.slug}" class="block p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group">
+              <a href="${p.url || `/posts/${p.slug}`}" class="block p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors group">
                 <div class="flex items-center justify-between text-[11px]">
                   <span class="font-medium text-slate-900 dark:text-slate-100 group-hover:text-accent-primary dark:group-hover:text-accent-primaryDark">${p.title}</span>
-                  <span class="font-mono text-text-muted uppercase">${p.category}</span>
+                  <span class="font-mono text-text-muted uppercase">${p.section || p.category}</span>
                 </div>
               </a>
             `).join('')}
@@ -217,7 +217,7 @@ import { Search, X } from 'lucide-astro';
       const isSelected = index === activeItemIndex;
       return `
         <a
-          href="/posts/${res.item.slug}"
+          href="${res.item.url || `/posts/${res.item.slug}`}"
           data-index="${index}"
           class="search-result-item block p-3 rounded-xl transition-all border ${
             isSelected
@@ -226,7 +226,7 @@ import { Search, X } from 'lucide-astro';
           } group"
         >
           <div class="flex items-center justify-between text-[11px] mb-1">
-            <span class="font-mono uppercase font-semibold text-accent-primary dark:text-accent-primaryDark">${res.item.category}</span>
+            <span class="font-mono uppercase font-semibold text-accent-primary dark:text-accent-primaryDark">${res.item.section || res.item.category}</span>
             ${res.score >= 100 ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 font-mono">Best match</span>' : ''}
           </div>
           <div class="font-medium text-slate-900 dark:text-slate-100 group-hover:text-accent-primary dark:group-hover:text-accent-primaryDark transition-colors leading-snug">
@@ -275,7 +275,8 @@ import { Search, X } from 'lucide-astro';
     } else if (e.key === 'Enter') {
       e.preventDefault();
       if (activeItemIndex >= 0 && activeItemIndex < currentResults.length) {
-        window.location.href = `/posts/${currentResults[activeItemIndex].item.slug}`;
+        const target = currentResults[activeItemIndex].item;
+        window.location.href = target.url || `/posts/${target.slug}`;
       }
     }
   });

@@ -1,0 +1,450 @@
+---
+// ponytail: Shared client-side enhancer for articles & learning notes (Copy Code, Mermaid controller, Selection Highlighter, Interactive Checklists)
+---
+
+<script is:inline>
+  document.addEventListener('DOMContentLoaded', () => {
+    // 0. Interactive Persistent Checklists (for Learning Logs & Study Checklists)
+    const proseRoot = document.querySelector('article .prose');
+    if (proseRoot) {
+      const checkboxes = Array.from(proseRoot.querySelectorAll('input[type="checkbox"]'));
+      if (checkboxes.length > 0) {
+        const pageKey = `blog_checklist_${window.location.pathname.replace(/\/+$/, '')}`;
+        let savedState = {};
+        try {
+          savedState = JSON.parse(localStorage.getItem(pageKey) || '{}');
+        } catch {}
+
+        checkboxes.forEach((cb, idx) => {
+          cb.removeAttribute('disabled');
+          cb.classList.add('cursor-pointer', 'accent-indigo-600', 'w-3.5', 'h-3.5', 'rounded', 'mr-1.5');
+          const itemKey = String(idx);
+          if (typeof savedState[itemKey] === 'boolean') {
+            cb.checked = savedState[itemKey];
+          }
+          cb.addEventListener('change', () => {
+            savedState[itemKey] = cb.checked;
+            try {
+              localStorage.setItem(pageKey, JSON.stringify(savedState));
+            } catch {}
+          });
+        });
+      }
+    }
+
+    // 1. Identify Mermaid Diagram Pre Blocks First
+    const allPres = Array.from(document.querySelectorAll('pre'));
+    const mermaidPres = allPres.filter(pre => {
+      const lang = pre.getAttribute('data-language') || '';
+      const codeEl = pre.querySelector('code');
+      const text = (codeEl ? codeEl.textContent : pre.textContent) || '';
+      const trimmed = text.trim();
+      return lang === 'mermaid' ||
+             pre.classList.contains('language-mermaid') ||
+             (codeEl && codeEl.classList.contains('language-mermaid')) ||
+             trimmed.startsWith('flowchart') ||
+             trimmed.startsWith('graph') ||
+             trimmed.startsWith('sequenceDiagram') ||
+             trimmed.startsWith('classDiagram') ||
+             trimmed.startsWith('stateDiagram');
+    });
+
+    // 2. Enhanced Copy Button & Language Badge for Standard Code Blocks Only (Exclude Mermaid)
+    allPres.forEach(pre => {
+      if (mermaidPres.includes(pre)) return;
+
+      const langAttr = pre.getAttribute('data-language');
+      const codeEl = pre.querySelector('code');
+      const langMatch = pre.className.match(/language-([a-z0-9_-]+)/i) || codeEl?.className.match(/language-([a-z0-9_-]+)/i);
+      const language = langAttr || (langMatch ? langMatch[1] : '');
+
+      if (language && language !== 'plaintext' && language !== 'text') {
+        const badge = document.createElement('span');
+        badge.className = 'code-lang-badge';
+        badge.textContent = language.toUpperCase();
+        pre.appendChild(badge);
+      }
+
+      const copyBtn = document.createElement('button');
+      copyBtn.className = 'copy-code-btn';
+      copyBtn.innerHTML = `
+        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        <span class="copy-label">Copy</span>
+      `;
+      copyBtn.title = 'Copy code';
+      copyBtn.setAttribute('aria-label', 'Copy code');
+      pre.appendChild(copyBtn);
+
+      copyBtn.addEventListener('click', async () => {
+        const code = codeEl?.innerText || pre.innerText;
+        let success = false;
+        if (navigator.clipboard && window.isSecureContext) {
+          try {
+            await navigator.clipboard.writeText(code);
+            success = true;
+          } catch {}
+        }
+        if (!success) {
+          const ta = document.createElement('textarea');
+          ta.value = code;
+          ta.style.position = 'fixed';
+          ta.style.left = '-999999px';
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          try {
+            success = document.execCommand('copy');
+          } catch {}
+          ta.remove();
+        }
+
+        if (success) {
+          copyBtn.innerHTML = `
+            <svg class="w-3.5 h-3.5 text-emerald-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            <span class="text-emerald-400 font-semibold">Copied!</span>
+          `;
+          setTimeout(() => {
+            copyBtn.innerHTML = `
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+              <span class="copy-label">Copy</span>
+            `;
+          }, 2000);
+        } else {
+          const lbl = copyBtn.querySelector('.copy-label');
+          if (lbl) lbl.textContent = 'Failed';
+        }
+      });
+    });
+
+    // 3. High-Performance Interactive Diagram Controller
+    function setupDiagramInteractiveControls(wrapper) {
+      if (wrapper.dataset.controlsBound) return;
+      wrapper.dataset.controlsBound = 'true';
+
+      const toolbar = wrapper.querySelector('.mermaid-toolbar');
+      const viewport = wrapper.querySelector('.mermaid-viewport');
+      const canvas = wrapper.querySelector('.mermaid-canvas');
+      if (!toolbar || !viewport || !canvas) return;
+
+      let scale = 1.0;
+      let posX = 0;
+      let posY = 0;
+      let rotation = 0;
+      let isDragging = false;
+      let startX = 0;
+      let startY = 0;
+      let rafId = null;
+
+      const zoomBadge = toolbar.querySelector('.zoom-badge');
+      const rotBadge = toolbar.querySelector('.rot-badge');
+
+      function scheduleUpdate() {
+        if (rafId) return;
+        rafId = requestAnimationFrame(() => {
+          canvas.style.transform = `translate3d(${posX}px, ${posY}px, 0) rotate(${rotation}deg) scale(${scale})`;
+          if (zoomBadge) zoomBadge.textContent = `${Math.round(scale * 100)}%`;
+          if (rotBadge) rotBadge.textContent = `${rotation}°`;
+          rafId = null;
+        });
+      }
+
+      toolbar.querySelector('.btn-zoom-in')?.addEventListener('click', () => {
+        scale = Math.min(scale + 0.25, 3.5);
+        scheduleUpdate();
+      });
+      toolbar.querySelector('.btn-zoom-out')?.addEventListener('click', () => {
+        scale = Math.max(scale - 0.25, 0.4);
+        scheduleUpdate();
+      });
+      toolbar.querySelector('.btn-rot-left')?.addEventListener('click', () => {
+        rotation = (rotation - 90 + 360) % 360;
+        scheduleUpdate();
+      });
+      toolbar.querySelector('.btn-rot-right')?.addEventListener('click', () => {
+        rotation = (rotation + 90) % 360;
+        scheduleUpdate();
+      });
+      toolbar.querySelector('.btn-reset')?.addEventListener('click', () => {
+        scale = 1.0;
+        posX = 0;
+        posY = 0;
+        rotation = 0;
+        scheduleUpdate();
+      });
+      toolbar.querySelector('.btn-fullscreen')?.addEventListener('click', () => {
+        wrapper.classList.toggle('is-fullscreen');
+        if (!wrapper.classList.contains('is-fullscreen')) {
+          scale = 1.0;
+          posX = 0;
+          posY = 0;
+          rotation = 0;
+        }
+        scheduleUpdate();
+      });
+
+      function onMouseMove(e) {
+        if (!isDragging) return;
+        posX = e.clientX - startX;
+        posY = e.clientY - startY;
+        scheduleUpdate();
+      }
+      function onMouseUp() {
+        isDragging = false;
+        window.removeEventListener('mousemove', onMouseMove);
+        window.removeEventListener('mouseup', onMouseUp);
+      }
+      viewport.addEventListener('mousedown', (e) => {
+        if (e.button !== 0) return;
+        isDragging = true;
+        startX = e.clientX - posX;
+        startY = e.clientY - posY;
+        window.addEventListener('mousemove', onMouseMove, { passive: true });
+        window.addEventListener('mouseup', onMouseUp);
+      });
+
+      viewport.addEventListener('wheel', (e) => {
+        if (e.ctrlKey || wrapper.classList.contains('is-fullscreen')) {
+          e.preventDefault();
+          const delta = e.deltaY < 0 ? 0.15 : -0.15;
+          scale = Math.min(Math.max(scale + delta, 0.4), 3.5);
+          scheduleUpdate();
+        }
+      }, { passive: false });
+
+      let touchDist = null;
+      let touchStartScale = 1.0;
+
+      viewport.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 2) {
+          touchDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          touchStartScale = scale;
+        } else if (e.touches.length === 1 && (scale > 1.05 || wrapper.classList.contains('is-fullscreen'))) {
+          isDragging = true;
+          startX = e.touches[0].clientX - posX;
+          startY = e.touches[0].clientY - posY;
+        }
+      }, { passive: true });
+
+      viewport.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 2 && touchDist) {
+          e.preventDefault();
+          const currentDist = Math.hypot(
+            e.touches[0].clientX - e.touches[1].clientX,
+            e.touches[0].clientY - e.touches[1].clientY
+          );
+          scale = Math.min(Math.max(touchStartScale * (currentDist / touchDist), 0.4), 3.5);
+          scheduleUpdate();
+        } else if (e.touches.length === 1 && isDragging) {
+          e.preventDefault();
+          posX = e.touches[0].clientX - startX;
+          posY = e.touches[0].clientY - startY;
+          scheduleUpdate();
+        }
+      }, { passive: false });
+
+      viewport.addEventListener('touchend', () => {
+        isDragging = false;
+        touchDist = null;
+      });
+    }
+
+    document.querySelectorAll('.mermaid-interactive-wrapper').forEach(setupDiagramInteractiveControls);
+
+    if (mermaidPres.length > 0) {
+      let mermaidPromise = null;
+      function loadMermaid() {
+        if (!mermaidPromise) {
+          mermaidPromise = import('https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs').then(m => {
+            const inst = m.default;
+            const isDark = document.documentElement.classList.contains('dark');
+            inst.initialize({
+              startOnLoad: false,
+              suppressErrorRendering: true,
+              theme: isDark ? 'dark' : 'neutral',
+              fontFamily: 'Be Vietnam Pro, sans-serif'
+            });
+            return inst;
+          }).catch(() => null);
+        }
+        return mermaidPromise;
+      }
+
+      mermaidPres.forEach((pre, idx) => {
+        const codeEl = pre.querySelector('code');
+        const rawCode = ((codeEl ? codeEl.textContent : pre.textContent) || '').trim();
+
+        const wrapper = document.createElement('div');
+        wrapper.className = 'mermaid-interactive-wrapper';
+        wrapper.innerHTML = `
+          <div class="mermaid-toolbar">
+            <div class="mermaid-toolbar-title">
+              <span>Diagram View</span>
+              <span class="mermaid-status-badge zoom-badge">100%</span>
+              <span class="mermaid-status-badge rot-badge">0°</span>
+            </div>
+            <div class="mermaid-toolbar-controls">
+              <button type="button" class="mermaid-btn btn-zoom-in" title="Zoom In (+)">+</button>
+              <button type="button" class="mermaid-btn btn-zoom-out" title="Zoom Out (−)">−</button>
+              <button type="button" class="mermaid-btn btn-rot-left" title="Rotate Left 90°">↶</button>
+              <button type="button" class="mermaid-btn btn-rot-right" title="Rotate Right 90°">↷</button>
+              <button type="button" class="mermaid-btn btn-reset" title="Reset View">1:1</button>
+              <button type="button" class="mermaid-btn btn-fullscreen" title="Toggle Fullscreen">Max</button>
+            </div>
+          </div>
+          <div class="mermaid-viewport">
+            <div class="mermaid-canvas"><div class="text-xs text-text-muted font-mono py-12 text-center opacity-60">Loading diagram...</div></div>
+          </div>
+        `;
+        pre.replaceWith(wrapper);
+        setupDiagramInteractiveControls(wrapper);
+
+        const canvas = wrapper.querySelector('.mermaid-canvas');
+        if ('IntersectionObserver' in window) {
+          const obs = new IntersectionObserver((entries) => {
+            entries.forEach(async (entry) => {
+              if (entry.isIntersecting) {
+                obs.unobserve(entry.target);
+                const mermaid = await loadMermaid();
+                if (mermaid && canvas) {
+                  try {
+                    const { svg } = await mermaid.render(`mermaid-svg-dyn-${Date.now()}-${idx}`, rawCode);
+                    canvas.innerHTML = svg;
+                  } catch {
+                    canvas.innerHTML = `<div class="text-xs text-rose-500 font-mono p-4">Diagram render failed</div>`;
+                  }
+                }
+              }
+            });
+          }, { rootMargin: '250px 0px' });
+          obs.observe(wrapper);
+        }
+      });
+    }
+
+    // 4. Desktop Selection Highlighter -> Send to Reading Notes
+    const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || ('ontouchstart' in window);
+    const proseArticle = document.querySelector('article .prose');
+    if (proseArticle && !isTouchDevice) {
+      const hlToolbar = document.createElement('div');
+      hlToolbar.className = 'reader-highlight-toolbar hidden';
+      hlToolbar.innerHTML = `
+        <button type="button" class="hl-tool-btn btn-hl-yellow" data-action="hl-focus" title="Highlight Yellow">Yellow</button>
+        <button type="button" class="hl-tool-btn btn-hl-red" data-action="hl-warn" title="Highlight Red">Alert</button>
+        <button type="button" class="hl-tool-btn btn-hl-blue" data-action="hl-key" title="Highlight Indigo">Key</button>
+        <button type="button" class="hl-tool-btn btn-hl-note" data-action="add-note" title="Send to Reading Notes">Note</button>
+      `;
+      document.body.appendChild(hlToolbar);
+
+      let currentRange = null;
+      let selectionTimeout = null;
+      let isUserScrolling = false;
+      let scrollTimeout = null;
+
+      window.addEventListener('scroll', () => {
+        if (!hlToolbar.classList.contains('hidden')) {
+          hlToolbar.classList.add('hidden');
+        }
+        isUserScrolling = true;
+        clearTimeout(scrollTimeout);
+        scrollTimeout = setTimeout(() => {
+          isUserScrolling = false;
+        }, 150);
+      }, { passive: true });
+
+      function checkAndPositionToolbar() {
+        if (isUserScrolling) return;
+
+        const sel = window.getSelection();
+        if (!sel || sel.isCollapsed || !sel.rangeCount) {
+          hlToolbar.classList.add('hidden');
+          currentRange = null;
+          return;
+        }
+
+        const range = sel.getRangeAt(0);
+        if (!proseArticle.contains(range.commonAncestorContainer)) {
+          hlToolbar.classList.add('hidden');
+          currentRange = null;
+          return;
+        }
+
+        const text = sel.toString().trim();
+        if (text.length < 2) {
+          hlToolbar.classList.add('hidden');
+          currentRange = null;
+          return;
+        }
+
+        currentRange = range.cloneRange();
+
+        requestAnimationFrame(() => {
+          if (!currentRange) return;
+          const rect = currentRange.getBoundingClientRect();
+          if (rect.width === 0 && rect.height === 0) return;
+
+          hlToolbar.style.top = `${rect.top + window.scrollY}px`;
+          hlToolbar.style.left = `${rect.left + window.scrollX + rect.width / 2}px`;
+          hlToolbar.classList.remove('hidden');
+        });
+      }
+
+      document.addEventListener('selectionchange', () => {
+        clearTimeout(selectionTimeout);
+        selectionTimeout = setTimeout(checkAndPositionToolbar, 250);
+      });
+
+      document.addEventListener('touchstart', (e) => {
+        if (!hlToolbar.contains(e.target)) {
+          hlToolbar.classList.add('hidden');
+        }
+      }, { passive: true });
+
+      hlToolbar.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+      });
+
+      hlToolbar.addEventListener('click', (e) => {
+        const btn = e.target.closest('.hl-tool-btn');
+        if (!btn || !currentRange) return;
+        const action = btn.getAttribute('data-action');
+
+        if (action === 'add-note') {
+          const selectedText = currentRange.toString().trim();
+          const textarea = document.getElementById('reader-notes-textarea');
+          if (textarea) {
+            const val = textarea.value;
+            const separator = val.length > 0 ? '\n\n' : '';
+            textarea.value = val + separator + `> "${selectedText}"\n`;
+            textarea.dispatchEvent(new Event('input', { bubbles: true }));
+            const notesCard = document.getElementById('reader-notes-card');
+            if (notesCard?.classList.contains('notes-is-collapsed')) {
+              document.getElementById('notes-header')?.click();
+            }
+          }
+          window.getSelection()?.removeAllRanges();
+          hlToolbar.classList.add('hidden');
+          return;
+        }
+
+        if (action === 'hl-focus' || action === 'hl-warn' || action === 'hl-key') {
+          try {
+            const mark = document.createElement('mark');
+            mark.className = action;
+            currentRange.surroundContents(mark);
+          } catch {
+            const mark = document.createElement('mark');
+            mark.className = action;
+            mark.textContent = currentRange.toString();
+            currentRange.deleteContents();
+            currentRange.insertNode(mark);
+          }
+          window.getSelection()?.removeAllRanges();
+          hlToolbar.classList.add('hidden');
+        }
+      });
+    }
+  });
+</script>

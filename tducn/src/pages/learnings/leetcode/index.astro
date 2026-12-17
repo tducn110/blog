@@ -1,0 +1,311 @@
+---
+// ponytail: Dedicated LEARNINGS/leetcode session dashboard with interactive filtering, live progress table, and theory hub
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../../components/Breadcrumbs.astro';
+import { getReadingTime } from '../../../utils/readingTime';
+import { Code2, BookOpen, CheckSquare, CheckCircle2, Clock, Search, ArrowRight } from 'lucide-astro';
+
+const entries = (await getCollection('learnings', ({ data }) => !data.draft && data.track === 'leetcode'))
+  .sort((a, b) => a.data.order - b.data.order);
+
+const overviewDoc = entries.find(e => e.data.kind === 'overview');
+const theoryDocs = entries.filter(e => e.data.kind === 'theory');
+const problems = entries.filter(e => e.data.kind === 'problem');
+
+const doneCount = problems.filter(p => p.data.status === 'Done').length;
+const inProgressCount = problems.filter(p => p.data.status === 'In Progress').length;
+const totalAttempts = problems.reduce((acc, p) => acc + (p.data.attempts || 0), 0);
+
+const difficultyBadge: Record<string, string> = {
+  Foundation: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/80',
+  Easy: 'bg-emerald-50 dark:bg-emerald-950/60 text-emerald-700 dark:text-emerald-300 border-emerald-200 dark:border-emerald-800/80',
+  Medium: 'bg-amber-50 dark:bg-amber-950/60 text-amber-700 dark:text-amber-300 border-amber-200 dark:border-amber-800/80',
+  Hard: 'bg-rose-50 dark:bg-rose-950/60 text-rose-700 dark:text-rose-300 border-rose-200 dark:border-rose-800/80',
+};
+
+const statusBadge: Record<string, string> = {
+  Done: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800',
+  'In Progress': 'bg-amber-500/10 text-amber-700 dark:text-amber-300 border-amber-300 dark:border-amber-800',
+  Planned: 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border-slate-300 dark:border-slate-700',
+};
+---
+
+<BaseLayout
+  title="LEARNINGS/leetcode"
+  description="Nhật ký học C++ Systems & Cấu trúc dữ liệu - Giải thuật qua lỗi sai thực tế: Lý thuyết nền tảng liên kết, Checklist 18/12 và toàn bộ lịch sử giải bài 0001 -> 0004."
+>
+  <div class="space-y-8">
+    <!-- Session Header Banner -->
+    <section class="card-surface p-5 sm:p-8 rounded-2xl sm:rounded-3xl space-y-5 shadow-sm relative overflow-hidden">
+      <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-accent-primary/5 dark:bg-accent-primaryDark/10 blur-3xl pointer-events-none"></div>
+
+      <Breadcrumbs
+        items={[
+          { label: 'Home', href: '/' },
+          { label: 'LEARNINGS', href: '/learnings' },
+          { label: 'leetcode' },
+        ]}
+        backLink={{ label: 'LEARNINGS', href: '/learnings' }}
+      />
+
+      <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4 pt-1">
+        <div class="flex items-start gap-4">
+          <div class="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-950/70 border border-indigo-200 dark:border-indigo-800 flex items-center justify-center text-accent-primary dark:text-accent-primaryDark shrink-0 shadow-sm">
+            <Code2 class="w-6 h-6 stroke-[1.75]" />
+          </div>
+          <div class="space-y-1.5">
+            <div class="text-xs font-mono font-bold text-accent-primary dark:text-accent-primaryDark">
+              SESSION // LEARNINGS/leetcode
+            </div>
+            <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+              C++ Systems &amp; DSA Learning Log
+            </h1>
+            <p class="text-sm text-text-muted max-w-3xl leading-relaxed">
+              Học từ sai lầm thật thay vì chép lời giải sẵn: lưu nguyên văn mọi lần code sai, mổ xẻ theo 3 trục <strong>Lý thuyết / Syntax / Thuật toán</strong>, đối chiếu Constraints và hệ thống hóa thành kiến thức nền tảng liên kết.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Metrics Bar -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-1">
+        <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-subtle">
+          <div class="text-[11px] font-mono text-text-muted">Tài liệu đã đăng</div>
+          <div class="text-lg font-bold font-mono text-slate-900 dark:text-white mt-0.5">{entries.length} docs</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50">
+          <div class="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+            <CheckCircle2 class="w-3 h-3" />
+            <span>Accepted (Done)</span>
+          </div>
+          <div class="text-lg font-bold font-mono text-emerald-800 dark:text-emerald-200 mt-0.5">{doneCount} / {problems.length} bài</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50">
+          <div class="text-[11px] font-mono text-amber-700 dark:text-amber-300 flex items-center gap-1">
+            <Clock class="w-3 h-3" />
+            <span>In Progress</span>
+          </div>
+          <div class="text-lg font-bold font-mono text-amber-800 dark:text-amber-200 mt-0.5">{inProgressCount} bài (Hard)</div>
+        </div>
+        <div class="p-3.5 rounded-xl bg-slate-50/90 dark:bg-slate-900/60 border border-subtle">
+          <div class="text-[11px] font-mono text-text-muted">Tổng lần thử đã ghi nhận</div>
+          <div class="text-lg font-bold font-mono text-slate-900 dark:text-white mt-0.5">{totalAttempts} lần (7 → 5 → 4)</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Foundation & Study Checklist Pinned Cards -->
+    <section class="space-y-3">
+      <div class="text-xs font-bold uppercase tracking-wider text-text-muted font-mono">
+        Lý Thuyết Gốc &amp; Kế Hoạch Học Tập
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {theoryDocs.map(doc => (
+          <a
+            href={`/learnings/${doc.slug}`}
+            class="card-surface p-5 sm:p-6 rounded-2xl border border-indigo-200/80 dark:border-indigo-800/70 hover:border-accent-primary dark:hover:border-accent-primaryDark transition-all group flex flex-col justify-between space-y-4 shadow-sm"
+          >
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-xs font-mono">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-indigo-50 dark:bg-indigo-950/70 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-800 font-semibold">
+                  <BookOpen class="w-3 h-3" />
+                  <span>CORE THEORY · #{doc.data.problemId || '0000'}</span>
+                </span>
+                <span class="text-text-muted">{getReadingTime(doc.body)}</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-accent-primary dark:group-hover:text-accent-primaryDark transition-colors leading-snug">
+                {doc.data.title}
+              </h2>
+              <p class="text-xs text-text-muted leading-relaxed line-clamp-3">
+                {doc.data.description}
+              </p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono pt-2 border-t border-subtle text-accent-primary dark:text-accent-primaryDark font-semibold">
+              <span>Đọc tài liệu thuần lý thuyết (6 chương liên kết)</span>
+              <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </a>
+        ))}
+
+        {overviewDoc && (
+          <a
+            href={`/learnings/${overviewDoc.slug}`}
+            class="card-surface p-5 sm:p-6 rounded-2xl hover:border-accent-primary dark:hover:border-accent-primaryDark transition-all group flex flex-col justify-between space-y-4 shadow-sm"
+          >
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between gap-2 text-xs font-mono">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/70 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800 font-semibold">
+                  <CheckSquare class="w-3 h-3" />
+                  <span>CONTRACT &amp; CHECKLIST 18/12</span>
+                </span>
+                <span class="text-text-muted">{getReadingTime(overviewDoc.body)}</span>
+              </div>
+              <h2 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white group-hover:text-accent-primary dark:group-hover:text-accent-primaryDark transition-colors leading-snug">
+                {overviewDoc.data.title}
+              </h2>
+              <p class="text-xs text-text-muted leading-relaxed line-clamp-3">
+                {overviewDoc.data.description}
+              </p>
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono pt-2 border-t border-subtle text-accent-primary dark:text-accent-primaryDark font-semibold">
+              <span>Mở Checklist tương tác (tự lưu tiến độ trên trình duyệt)</span>
+              <ArrowRight class="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            </div>
+          </a>
+        )}
+      </div>
+    </section>
+
+    <!-- Interactive Filter Toolbar & Problem Progress Ledger -->
+    <section class="space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div class="text-xs font-bold uppercase tracking-wider text-text-muted font-mono">
+          Bảng Tiến Độ Giải Bài &amp; Nhật Ký Lỗi Sai ({problems.length} bài)
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Status Filter Buttons -->
+          <div class="inline-flex items-center gap-1 bg-slate-100 dark:bg-slate-900 p-1 rounded-xl border border-subtle text-xs font-mono" id="lc-status-filters">
+            <button type="button" data-status="all" class="lc-filter-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold shadow-sm">All</button>
+            <button type="button" data-status="Done" class="lc-filter-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">Done</button>
+            <button type="button" data-status="In Progress" class="lc-filter-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">In Progress</button>
+          </div>
+
+          <!-- Quick Search Input -->
+          <div class="relative">
+            <Search class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              id="lc-quick-filter"
+              type="text"
+              placeholder="Lọc mã bài, kỹ thuật, Big-O..."
+              class="pl-8 pr-3 py-1.5 rounded-xl text-xs bg-[var(--surface-card)] border border-subtle focus:border-accent-primary outline-none text-slate-900 dark:text-white w-56"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Structured Ledger Table -->
+      <div class="card-surface rounded-2xl overflow-hidden shadow-sm border border-subtle">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr class="border-b border-subtle bg-slate-50/80 dark:bg-slate-900/60 font-mono text-[11px] text-text-muted uppercase">
+                <th class="py-3.5 px-4">#</th>
+                <th class="py-3.5 px-4">Bài toán</th>
+                <th class="py-3.5 px-4">Độ khó</th>
+                <th class="py-3.5 px-4">Kỹ thuật / Cấu trúc dữ liệu</th>
+                <th class="py-3.5 px-4">Độ phức tạp đạt được</th>
+                <th class="py-3.5 px-4 text-center">Lần thử</th>
+                <th class="py-3.5 px-4">Ngày</th>
+                <th class="py-3.5 px-4">Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-200/70 dark:divide-slate-800/80" id="lc-problem-tbody">
+              {problems.map(prob => {
+                const diff = prob.data.difficulty || 'Medium';
+                const st = prob.data.status || 'Done';
+                const searchBlob = `${prob.data.problemId} ${prob.data.title} ${diff} ${st} ${prob.data.patterns.join(' ')} ${prob.data.complexity || ''}`.toLowerCase();
+                return (
+                  <tr
+                    class="lc-problem-row hover:bg-slate-50/80 dark:hover:bg-slate-800/40 transition-colors"
+                    data-status={st}
+                    data-search={searchBlob}
+                  >
+                    <td class="py-3.5 px-4 font-mono font-bold text-slate-500 dark:text-slate-400 whitespace-nowrap">
+                      {prob.data.problemId}
+                    </td>
+                    <td class="py-3.5 px-4 font-semibold">
+                      <a
+                        href={`/learnings/${prob.slug}`}
+                        class="text-slate-900 dark:text-white hover:text-accent-primary dark:hover:text-accent-primaryDark transition-colors block"
+                      >
+                        {prob.data.title}
+                      </a>
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class={`inline-block px-2 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${difficultyBadge[diff] || difficultyBadge.Medium}`}>
+                        {diff}
+                      </span>
+                    </td>
+                    <td class="py-3.5 px-4 text-text-muted max-w-xs">
+                      <div class="flex flex-wrap gap-1">
+                        {prob.data.patterns.map(pt => (
+                          <span class="px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-[11px] font-mono text-slate-700 dark:text-slate-300 border border-subtle">
+                            {pt}
+                          </span>
+                        ))}
+                      </div>
+                    </td>
+                    <td class="py-3.5 px-4 font-mono text-[11px] text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      {prob.data.complexity || '—'}
+                    </td>
+                    <td class="py-3.5 px-4 font-mono text-center font-semibold text-slate-700 dark:text-slate-300 whitespace-nowrap">
+                      {prob.data.attempts ?? '—'}
+                    </td>
+                    <td class="py-3.5 px-4 font-mono text-[11px] text-text-muted whitespace-nowrap">
+                      {prob.data.publishDate.toLocaleDateString('vi-VN')}
+                    </td>
+                    <td class="py-3.5 px-4 whitespace-nowrap">
+                      <span class={`inline-block px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${statusBadge[st] || statusBadge.Done}`}>
+                        {st}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <div id="lc-empty-state" class="hidden p-8 text-center text-xs text-text-muted font-mono">
+          Không có bài nào khớp bộ lọc hiện tại.
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const filterBtns = document.querySelectorAll<HTMLButtonElement>('.lc-filter-btn');
+    const searchInput = document.getElementById('lc-quick-filter') as HTMLInputElement | null;
+    const rows = document.querySelectorAll<HTMLTableRowElement>('.lc-problem-row');
+    const emptyState = document.getElementById('lc-empty-state');
+
+    let activeStatus = 'all';
+
+    function applyTableFilter() {
+      const q = (searchInput?.value || '').trim().toLowerCase();
+      let visibleCount = 0;
+
+      rows.forEach(row => {
+        const rowStatus = row.getAttribute('data-status') || '';
+        const rowSearch = row.getAttribute('data-search') || '';
+        const statusOk = activeStatus === 'all' || rowStatus === activeStatus;
+        const queryOk = !q || rowSearch.includes(q);
+
+        if (statusOk && queryOk) {
+          row.classList.remove('hidden');
+          visibleCount++;
+        } else {
+          row.classList.add('hidden');
+        }
+      });
+
+      if (emptyState) {
+        emptyState.classList.toggle('hidden', visibleCount > 0);
+      }
+    }
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeStatus = btn.getAttribute('data-status') || 'all';
+        filterBtns.forEach(b => {
+          b.className = 'lc-filter-btn px-2.5 py-1 rounded-lg text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white';
+        });
+        btn.className = 'lc-filter-btn px-2.5 py-1 rounded-lg bg-white dark:bg-slate-800 text-slate-900 dark:text-white font-bold shadow-sm';
+        applyTableFilter();
+      });
+    });
+
+    searchInput?.addEventListener('input', applyTableFilter);
+  </script>
+</BaseLayout>

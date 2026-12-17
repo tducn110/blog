@@ -1,9 +1,10 @@
 ---
 // ponytail: Lean header with active category indicator, font-switcher and theme-switcher, 64px fixed 4*x height
 import { NAV_ITEMS } from '../utils/categories';
-import { Sun, Moon, Search, Type, Menu, X, Languages } from 'lucide-astro';
+import { Sun, Moon, Search, Type, Menu, X, Languages, BookOpen } from 'lucide-astro';
 
 const currentPath = Astro.url.pathname;
+const isLearningsActive = currentPath.startsWith('/learnings');
 const navItems = NAV_ITEMS.map(item => ({
   ...item,
   active: item.slug === 'all' ? currentPath === '/' : currentPath.startsWith(item.href)
@@ -55,6 +56,19 @@ const navItems = NAV_ITEMS.map(item => ({
           {item.label}
         </a>
       ))}
+      <span class="h-4 w-px bg-slate-200 dark:bg-slate-800 mx-1" aria-hidden="true"></span>
+      <a
+        href="/learnings"
+        class={`px-3 py-1.5 rounded-lg transition-all inline-flex items-center gap-1.5 font-mono ${
+          isLearningsActive
+            ? 'bg-accent-primary text-white dark:bg-accent-primaryDark dark:text-slate-950 font-bold shadow-sm'
+            : 'text-slate-700 dark:text-slate-300 hover:text-accent-primary dark:hover:text-accent-primaryDark hover:bg-slate-100 dark:hover:bg-slate-800'
+        }`}
+        aria-current={isLearningsActive ? 'page' : undefined}
+      >
+        <BookOpen class="w-3.5 h-3.5 shrink-0" />
+        <span>LEARNINGS</span>
+      </a>
     </nav>
 
     <!-- Controls (Search, Font, Theme, Lang) -->
@@ -135,6 +149,21 @@ const navItems = NAV_ITEMS.map(item => ({
             {item.active && <span class="w-1.5 h-1.5 rounded-full bg-accent-primary dark:bg-accent-primaryDark"></span>}
           </a>
         ))}
+        <a
+          href="/learnings"
+          class={`px-3 py-2.5 rounded-xl text-xs font-mono font-semibold transition-colors flex items-center justify-between col-span-2 ${
+            isLearningsActive
+              ? 'bg-accent-primary text-white dark:bg-accent-primaryDark dark:text-slate-950 font-bold shadow-sm'
+              : 'text-slate-800 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 border border-subtle'
+          }`}
+          aria-current={isLearningsActive ? 'page' : undefined}
+        >
+          <span class="inline-flex items-center gap-1.5">
+            <BookOpen class="w-3.5 h-3.5 shrink-0" />
+            <span>LEARNINGS / leetcode</span>
+          </span>
+          {isLearningsActive && <span class="w-1.5 h-1.5 rounded-full bg-white dark:bg-slate-950"></span>}
+        </a>
       </div>
     </div>
 

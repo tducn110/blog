@@ -1,0 +1,177 @@
+---
+// ponytail: Dedicated LEARNINGS workspace hub — living study tracks separate from main research feed
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Breadcrumbs from '../../components/Breadcrumbs.astro';
+import { BookOpen, Code2, CheckCircle2, Clock, ArrowRight, Layers } from 'lucide-astro';
+
+const allLearnings = await getCollection('learnings', ({ data }) => !data.draft);
+
+// Group entries dynamically by track so future LEARNINGS/<track> sessions appear automatically
+const trackMeta: Record<string, { title: string; subtitle: string; href: string }> = {
+  leetcode: {
+    title: 'LEARNINGS/leetcode',
+    subtitle: 'Nhật ký rèn luyện C++ Systems & DSA từ lỗi sai thực tế (Mistake-Driven Learning): lưu nguyên văn các lần code sai, chẩn đoán 3 trục Lý thuyết / Syntax / Thuật toán và xây dựng tư duy Invariant mà không nhận code giải sẵn.',
+    href: '/learnings/leetcode',
+  },
+};
+
+const tracks = Array.from(new Set(allLearnings.map(e => e.data.track))).map(track => {
+  const entries = allLearnings.filter(e => e.data.track === track).sort((a, b) => a.data.order - b.data.order);
+  const problems = entries.filter(e => e.data.kind === 'problem');
+  const doneCount = problems.filter(e => e.data.status === 'Done').length;
+  const inProgressCount = problems.filter(e => e.data.status === 'In Progress').length;
+  const foundationDocs = entries.filter(e => e.data.kind !== 'problem');
+  const latestDate = entries.reduce((max, e) => {
+    const d = e.data.updatedDate || e.data.publishDate;
+    return d > max ? d : max;
+  }, entries[0]?.data.publishDate || new Date());
+
+  const meta = trackMeta[track] || {
+    title: `LEARNINGS/${track}`,
+    subtitle: `Hồ sơ học tập và thực hành chuyên đề ${track}.`,
+    href: `/learnings/${track}`,
+  };
+
+  return {
+    track,
+    ...meta,
+    totalDocs: entries.length,
+    problemCount: problems.length,
+    doneCount,
+    inProgressCount,
+    foundationDocs,
+    problems,
+    latestDate,
+  };
+});
+---
+
+<BaseLayout
+  title="LEARNINGS"
+  description="Không gian lưu trữ nhật ký học tập thực chiến, phân tích lỗi sai gốc rễ và hệ thống hóa lý thuyết nền tảng của Duc Nguyen."
+>
+  <div class="space-y-8">
+    <section class="card-surface p-5 sm:p-8 rounded-2xl sm:rounded-3xl space-y-4 shadow-sm relative overflow-hidden">
+      <div class="absolute -top-16 -right-16 w-56 h-56 rounded-full bg-accent-primary/5 dark:bg-accent-primaryDark/10 blur-3xl pointer-events-none"></div>
+
+      <Breadcrumbs
+        items={[
+          { label: 'Home', href: '/' },
+          { label: 'LEARNINGS' },
+        ]}
+      />
+
+      <div class="flex items-start gap-4 pt-1">
+        <div class="w-12 h-12 rounded-2xl bg-slate-100 dark:bg-slate-800/90 border border-subtle flex items-center justify-center text-accent-primary dark:text-accent-primaryDark shrink-0 shadow-sm">
+          <BookOpen class="w-6 h-6 stroke-[1.75]" />
+        </div>
+        <div class="space-y-1.5">
+          <div class="inline-flex items-center gap-2 text-[11px] font-mono text-accent-primary dark:text-accent-primaryDark uppercase tracking-wider font-semibold">
+            <span>Living Study Workspace</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900 dark:text-white">
+            LEARNINGS
+          </h1>
+          <p class="text-sm text-text-muted max-w-3xl leading-relaxed">
+            Không gian cập nhật trực tiếp quá trình tự học, nhật ký sửa lỗi từ con số 0, tài liệu lý thuyết gốc và các công cụ theo dõi tiến độ — tách biệt khỏi luồng bài nghiên cứu chính để giữ nguyên tính trung thực của từng bước học.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <div class="space-y-6">
+      <div class="flex items-center justify-between">
+        <h2 class="text-xs font-bold uppercase tracking-wider text-text-muted font-mono">
+          Active Sessions ({tracks.length})
+        </h2>
+      </div>
+
+      {tracks.map(t => {
+        const pct = t.problemCount > 0 ? Math.round((t.doneCount / t.problemCount) * 100) : 100;
+        return (
+          <div class="card-surface p-5 sm:p-8 rounded-2xl sm:rounded-3xl shadow-sm hover:border-accent-primary/60 dark:hover:border-accent-primaryDark/60 transition-all space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+              <div class="space-y-2">
+                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-indigo-50 dark:bg-indigo-950/60 border border-indigo-200 dark:border-indigo-800/80 text-indigo-700 dark:text-indigo-300 text-xs font-mono font-bold">
+                  <Code2 class="w-3.5 h-3.5" />
+                  <span>{t.title}</span>
+                </div>
+                <p class="text-sm text-text-muted max-w-3xl leading-relaxed">
+                  {t.subtitle}
+                </p>
+              </div>
+
+              <a
+                href={t.href}
+                class="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 text-white dark:bg-white dark:text-slate-950 text-xs font-bold hover:opacity-90 transition-opacity shrink-0 shadow-sm"
+              >
+                <span>Mở {t.title}</span>
+                <ArrowRight class="w-3.5 h-3.5" />
+              </a>
+            </div>
+
+            <!-- Live Metrics Grid -->
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+              <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-subtle space-y-1">
+                <div class="text-[11px] font-mono text-text-muted">Tổng tài liệu</div>
+                <div class="text-lg font-bold text-slate-900 dark:text-white font-mono">{t.totalDocs}</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-emerald-50/60 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/50 space-y-1">
+                <div class="text-[11px] font-mono text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                  <CheckCircle2 class="w-3 h-3" />
+                  <span>Đã hoàn thành</span>
+                </div>
+                <div class="text-lg font-bold text-emerald-800 dark:text-emerald-200 font-mono">{t.doneCount} / {t.problemCount} bài</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-amber-50/60 dark:bg-amber-950/30 border border-amber-200/70 dark:border-amber-800/50 space-y-1">
+                <div class="text-[11px] font-mono text-amber-700 dark:text-amber-300 flex items-center gap-1">
+                  <Clock class="w-3 h-3" />
+                  <span>Đang rèn tiếp</span>
+                </div>
+                <div class="text-lg font-bold text-amber-800 dark:text-amber-200 font-mono">{t.inProgressCount} bài</div>
+              </div>
+              <div class="p-3.5 rounded-xl bg-slate-50/80 dark:bg-slate-900/60 border border-subtle space-y-1">
+                <div class="text-[11px] font-mono text-text-muted flex items-center gap-1">
+                  <Layers class="w-3 h-3" />
+                  <span>Lý thuyết & Kế hoạch</span>
+                </div>
+                <div class="text-lg font-bold text-slate-900 dark:text-white font-mono">{t.foundationDocs.length} chuyên đề</div>
+              </div>
+            </div>
+
+            <!-- Progress Bar & Quick Links -->
+            <div class="space-y-3 pt-1">
+              <div class="flex items-center justify-between text-xs font-mono text-text-muted">
+                <span>Tiến độ hoàn thành bài hiện tại ({pct}%)</span>
+                <span>Cập nhật: {t.latestDate.toLocaleDateString('vi-VN')}</span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200/80 dark:bg-slate-800 overflow-hidden">
+                <div class="h-full bg-accent-primary dark:bg-accent-primaryDark rounded-full transition-all" style={`width: ${pct}%`}></div>
+              </div>
+
+              <div class="flex flex-wrap gap-2 pt-2">
+                {t.foundationDocs.map(doc => (
+                  <a
+                    href={`/learnings/${doc.slug}`}
+                    class="text-xs font-mono px-3 py-1.5 rounded-lg border border-indigo-200 dark:border-indigo-800/80 bg-indigo-50/70 dark:bg-indigo-950/40 text-indigo-800 dark:text-indigo-200 hover:border-accent-primary transition-colors"
+                  >
+                    {doc.data.problemId ? `${doc.data.problemId} · ` : ''}{doc.data.title}
+                  </a>
+                ))}
+                {t.problems.map(prob => (
+                  <a
+                    href={`/learnings/${prob.slug}`}
+                    class="text-xs font-mono px-3 py-1.5 rounded-lg border border-subtle bg-slate-50 dark:bg-slate-900/60 text-slate-700 dark:text-slate-300 hover:border-accent-primary transition-colors"
+                  >
+                    #{prob.data.problemId} · {prob.data.status}
+                  </a>
+                ))}
+              </div>
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </div>
+</BaseLayout>

@@ -4,6 +4,8 @@ export interface SearchItem {
   title: string;
   description: string;
   slug: string;
+  url?: string;
+  section?: string;
   category: string;
   tags: string[];
   publishDate?: string;
