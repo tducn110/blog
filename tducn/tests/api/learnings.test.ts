@@ -62,4 +62,25 @@ describe('LEARNINGS/leetcode Static Routes, Links & Anchor Integrity', () => {
     const learningItems = searchItems.filter((i: any) => i.category === 'learnings' && i.section === 'LEARNINGS/leetcode');
     expect(learningItems.length).toBe(6);
   });
+
+  it('should wrap Markdown tables in interactive Table Canvas containers without breaking KaTeX math in tables', () => {
+    const overviewHtml = fs.readFileSync(path.join(distDir, 'learnings/leetcode/overview/index.html'), 'utf8');
+    expect(overviewHtml).toContain('class="table-canvas-wrapper is-pan-mode"');
+    expect(overviewHtml).toContain('data-cols="9"');
+    expect(overviewHtml).toContain('data-rows="4"');
+    expect(overviewHtml).toContain('data-wide="true"');
+    expect(overviewHtml).toContain('btn-table-fullscreen');
+    expect(overviewHtml).toContain('class="table-viewport"');
+
+    // Compact table (< 5 cols) should be marked data-wide="false" so toolbar stays hidden when not overflowing
+    const twoSumHtml = fs.readFileSync(path.join(distDir, 'learnings/leetcode/0001-two-sum/index.html'), 'utf8');
+    expect(twoSumHtml).toContain('data-cols="3"');
+    expect(twoSumHtml).toContain('data-wide="false"');
+
+    // Wide table containing KaTeX math in posts/ must preserve KaTeX rendering inside the wrapper
+    const cnnHtml = fs.readFileSync(path.join(distDir, 'posts/giai-phau-kien-truc-smallcnn1d-imu-time-series/index.html'), 'utf8');
+    expect(cnnHtml).toContain('data-cols="7"');
+    expect(cnnHtml).toContain('data-wide="true"');
+    expect(cnnHtml).toContain('class="katex"');
+  });
 });

@@ -32,10 +32,10 @@ lang: "vi"
 
 | # | Bài toán | Mức độ | Kỹ thuật / Cấu trúc dữ liệu | Độ phức tạp đạt được | Số lần thử | Ngày làm | Trạng thái | Ghi chú |
 | :---: | :--- | :---: | :--- | :--- | :---: | :---: | :---: | :--- |
-| 0001 | Two Sum | Easy | Brute Force, Hash Map (`unordered_map`) | `O(n^2)` -> `O(n)` Time, `O(n)` Space | 7 | 17/12/2026 | Done | [0001-two-sum.md](/learnings/leetcode/0001-two-sum) |
-| 0002 | Add Two Numbers | Medium | Singly-Linked List, Dummy Node + Tail, Carry | `O(max(m, n))` Time, `O(max(m, n))` Space | 5 | 17/12/2026 | Done | [0002-add-two-numbers.md](/learnings/leetcode/0002-add-two-numbers) |
-| 0003 | Longest Substring Without Repeating Characters | Medium | Sliding Window, `unordered_set<char>` *(ghi chú tối ưu mảng ASCII 128)* | `O(n)` Time, `O(min(n, 128))` Space | 4 | 17/12/2026 | Done | [0003-longest-substring-without-repeating-characters.md](/learnings/leetcode/0003-longest-substring-without-repeating-characters) |
-| 0004 | Median of Two Sorted Arrays | Hard | Two Pointers Merge (`O(m+n)`), Binary Search Partition (`O(log(min(m,n)))`) | Đã pass test `O(m+n)` (chờ viết `O(log(m+n))`) | 4 (Bước 1) | 17/12/2026 | In Progress | [0004-median-of-two-sorted-arrays.md](/learnings/leetcode/0004-median-of-two-sorted-arrays) |
+| 0001 | Two Sum | Easy | Brute Force, Hash Map (`unordered_map`) | `O(n^2)` -> `O(n)` Time, `O(n)` Space | 7 | 17/12/2026 | Done | [0001.md](/learnings/leetcode/0001-two-sum) |
+| 0002 | Add Two Numbers | Medium | Singly-Linked List, Dummy Node + Tail, Carry | `O(max(m, n))` Time, `O(max(m, n))` Space | 5 | 17/12/2026 | Done | [0002.md](/learnings/leetcode/0002-add-two-numbers) |
+| 0003 | Longest Substring Without Repeating Characters | Medium | Sliding Window, `unordered_set<char>` *(ghi chú tối ưu mảng ASCII 128)* | `O(n)` Time, `O(min(n, 128))` Space | 4 | 17/12/2026 | Done | [0003.md](/learnings/leetcode/0003-longest-substring-without-repeating-characters) |
+| 0004 | Median of Two Sorted Arrays | Hard | Two Pointers Merge (`O(m+n)`), Binary Search Partition (`O(log(min(m,n)))`) | Đã pass test `O(m+n)` (chờ viết `O(log(m+n))`) | 4 (Bước 1) | 17/12/2026 | In Progress | [0004.md](/learnings/leetcode/0004-median-of-two-sorted-arrays) |
 
 ---
 

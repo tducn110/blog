@@ -665,14 +665,382 @@ mark {
   }
 }
 
-/* Responsive Markdown Tables on Mobile */
-.prose table {
+/* Fallback for unwrapped raw HTML tables */
+.prose > table {
   display: block;
   width: 100%;
   max-width: 100%;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   border-collapse: collapse;
+}
+
+/* ==============================================================================
+   INTERACTIVE TABLE VIEWPORT CANVAS (Drag-to-Pan, Edge Cues, Sticky Col, Max)
+   ============================================================================== */
+.prose .table-canvas-wrapper {
+  position: relative;
+  margin: 2rem 0;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.875rem;
+  box-shadow: 0 2px 12px -2px rgba(0, 0, 0, 0.05);
+  overflow: hidden;
+}
+
+.dark .prose .table-canvas-wrapper {
+  box-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.25);
+}
+
+.prose .table-canvas-wrapper.is-fullscreen {
+  position: fixed !important;
+  inset: 0.5rem !important;
+  z-index: 9999 !important;
+  margin: 0 !important;
+  display: flex;
+  flex-direction: column;
+  border-radius: 0.875rem !important;
+  background: var(--surface-card) !important;
+  box-shadow: 0 0 0 100vmax rgba(15, 23, 42, 0.55), 0 25px 50px -12px rgba(0, 0, 0, 0.5) !important;
+}
+
+@media (min-width: 640px) {
+  .prose .table-canvas-wrapper.is-fullscreen {
+    inset: 1.5rem !important;
+  }
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  user-select: none;
+}
+
+.dark .table-toolbar {
+  background: #1b1d24;
+}
+
+/* Hide toolbar on compact tables that fit cleanly without horizontal overflow */
+.table-canvas-wrapper[data-wide="false"]:not(.is-overflowing):not(.is-fullscreen) .table-toolbar {
+  display: none;
+}
+
+/* Hide pan/scroll controls when the full table already fits in the viewport */
+.table-canvas-wrapper:not(.is-overflowing) .table-scroll-hint,
+.table-canvas-wrapper:not(.is-overflowing) .btn-table-mode,
+.table-canvas-wrapper:not(.is-overflowing) .btn-table-scroll-left,
+.table-canvas-wrapper:not(.is-overflowing) .btn-table-scroll-right {
+  display: none;
+}
+
+.table-toolbar-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.table-toolbar-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.table-status-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.125rem 0.5rem;
+  border-radius: 9999px;
+  background: rgba(148, 163, 184, 0.18);
+  color: var(--text-muted);
+  font-size: 0.6875rem;
+  font-weight: 500;
+}
+
+.table-scroll-hint {
+  color: var(--accent-color);
+  background: rgba(99, 102, 241, 0.12);
+}
+
+.dark .table-scroll-hint {
+  background: rgba(129, 140, 248, 0.18);
+}
+
+.table-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.75rem;
+  height: 1.75rem;
+  padding: 0 0.5rem;
+  border-radius: 0.375rem;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-main);
+  cursor: pointer;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.table-btn.is-active {
+  background: var(--accent-color);
+  color: #ffffff;
+  border-color: var(--accent-color);
+}
+
+.table-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .table-btn:not(:disabled):hover {
+    background: var(--accent-color);
+    color: #ffffff;
+    border-color: var(--accent-color);
+  }
+}
+
+/* On touch devices, native swipe scrolling is always active; mouse Pan toggle is redundant */
+@media (pointer: coarse) {
+  .btn-table-mode {
+    display: none !important;
+  }
+}
+
+.table-viewport-shell {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.table-viewport-shell::before,
+.table-viewport-shell::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2rem;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.table-viewport-shell::before {
+  left: 0;
+  background: linear-gradient(to right, rgba(15, 23, 42, 0.1), transparent);
+}
+
+.table-viewport-shell::after {
+  right: 0;
+  background: linear-gradient(to left, rgba(15, 23, 42, 0.12), transparent);
+}
+
+.dark .table-viewport-shell::before {
+  background: linear-gradient(to right, rgba(0, 0, 0, 0.42), transparent);
+}
+
+.dark .table-viewport-shell::after {
+  background: linear-gradient(to left, rgba(0, 0, 0, 0.46), transparent);
+}
+
+.table-canvas-wrapper.can-scroll-left .table-viewport-shell::before {
+  opacity: 1;
+}
+
+.table-canvas-wrapper.can-scroll-right .table-viewport-shell::after {
+  opacity: 1;
+}
+
+.table-viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+}
+
+.dark .table-viewport {
+  color-scheme: dark;
+  scrollbar-color: rgba(148, 163, 184, 0.35) transparent;
+}
+
+.table-viewport::-webkit-scrollbar {
+  height: 8px;
+  width: 8px;
+}
+
+.table-canvas-wrapper.is-fullscreen .table-viewport {
+  height: 100%;
+  overflow: auto;
+}
+
+.table-canvas-wrapper.is-overflowing.is-pan-mode .table-viewport {
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.table-canvas-wrapper.is-overflowing.is-pan-mode .table-viewport a {
+  cursor: pointer;
+}
+
+.table-canvas-wrapper.is-dragging .table-viewport,
+.table-canvas-wrapper.is-dragging .table-viewport a {
+  cursor: grabbing !important;
+  user-select: none !important;
+  -webkit-user-select: none !important;
+}
+
+.prose .table-viewport table {
+  display: table;
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  font-size: 0.875rem; /* 14px >= 13px Vietnamese diacritic floor */
+  line-height: 1.65;
+  text-align: left;
+}
+
+.prose .table-viewport thead th {
+  padding: 0.75rem 1rem;
+  font-size: 0.8125rem; /* 13px */
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--text-main);
+  background: #f1f5f9;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  vertical-align: bottom;
+}
+
+.dark .prose .table-viewport thead th {
+  background: #1e222d;
+}
+
+.table-canvas-wrapper.is-fullscreen .table-viewport thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+}
+
+.prose .table-viewport tbody td {
+  padding: 0.75rem 1rem;
+  color: var(--text-muted);
+  background: var(--surface-card);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: top;
+  overflow-wrap: break-word;
+  word-break: normal;
+}
+
+.dark .prose .table-viewport tbody td {
+  color: #cbd5e1;
+}
+
+.prose .table-viewport tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.prose .table-viewport tbody tr:hover td {
+  background: #f8fafc;
+}
+
+.dark .prose .table-viewport tbody tr:hover td {
+  background: #1b1d26;
+}
+
+/* Override global .prose overflow-wrap: anywhere inside tables so min-content never collapses to 1 char */
+.prose .table-viewport a,
+.prose .table-viewport code:not(pre code) {
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.prose .table-viewport code:not(pre code) {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.8125rem;
+  padding: 0.1rem 0.375rem;
+  border-radius: 0.3rem;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-main);
+  white-space: nowrap;
+}
+
+.dark .prose .table-viewport code:not(pre code) {
+  background: rgba(148, 163, 184, 0.18);
+}
+
+.prose .table-viewport a {
+  color: var(--accent-color);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+/* Wide tables (>= 5 cols): let columns take natural readable width instead of squeezing */
+.table-canvas-wrapper[data-wide="true"] .table-viewport table {
+  width: max-content;
+  min-width: 100%;
+}
+
+.table-canvas-wrapper[data-wide="true"] .table-viewport tbody td {
+  max-width: 16.5rem;
+  min-width: 4.5rem;
+}
+
+.table-canvas-wrapper[data-wide="true"] .table-viewport th:first-child,
+.table-canvas-wrapper[data-wide="true"] .table-viewport td:first-child {
+  min-width: auto;
+}
+
+/* Sticky anchor column on desktop when a wide table scrolls horizontally */
+@media (min-width: 768px) {
+  .table-canvas-wrapper[data-wide="true"].is-overflowing .table-viewport-shell::before {
+    display: none;
+  }
+
+  .table-canvas-wrapper[data-wide="true"].is-overflowing .table-viewport th:first-child,
+  .table-canvas-wrapper[data-wide="true"].is-overflowing .table-viewport td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    max-width: 13rem;
+    box-shadow: 1px 0 0 var(--border-subtle);
+  }
+
+  .table-canvas-wrapper[data-wide="true"].is-overflowing.is-fullscreen .table-viewport thead th:first-child {
+    z-index: 4;
+  }
+
+  .table-canvas-wrapper[data-wide="true"].is-overflowing.can-scroll-left .table-viewport th:first-child,
+  .table-canvas-wrapper[data-wide="true"].is-overflowing.can-scroll-left .table-viewport td:first-child {
+    box-shadow: 4px 0 10px -4px rgba(15, 23, 42, 0.16), 1px 0 0 var(--border-subtle);
+  }
+
+  .dark .table-canvas-wrapper[data-wide="true"].is-overflowing.can-scroll-left .table-viewport th:first-child,
+  .dark .table-canvas-wrapper[data-wide="true"].is-overflowing.can-scroll-left .table-viewport td:first-child {
+    box-shadow: 4px 0 12px -4px rgba(0, 0, 0, 0.5), 1px 0 0 var(--border-subtle);
+  }
 }
 
 /* Reading font modes */
