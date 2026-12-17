@@ -39,7 +39,7 @@ export async function GET() {
     slug: `learnings-${entry.slug.replace(/\//g, '-')}`,
     url: `/learnings/${entry.slug}`,
     section: `LEARNINGS/${entry.data.track}`,
-    category: 'math',
+    category: 'learnings',
     tags: entry.data.tags.length > 0 ? entry.data.tags : ['DSA', 'LeetCode'],
     publishDate: entry.data.publishDate.toISOString(),
     content: stripMarkdown(entry.body),

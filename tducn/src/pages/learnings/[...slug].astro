@@ -61,8 +61,8 @@ const statusBadge: Record<string, string> = {
     <Breadcrumbs
       items={[
         { label: 'Home', href: '/' },
-        { label: 'LEARNINGS', href: '/learnings' },
-        { label: entry.data.track, href: `/learnings/${entry.data.track}` },
+        { label: 'Learnings', href: '/category/learnings' },
+        { label: `LEARNINGS/${entry.data.track}`, href: `/learnings/${entry.data.track}` },
         { label: entry.data.problemId ? `#${entry.data.problemId}` : entry.data.title },
       ]}
       backLink={{ label: `LEARNINGS/${entry.data.track}`, href: `/learnings/${entry.data.track}` }}

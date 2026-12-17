@@ -1,5 +1,5 @@
 // ponytail: Single Source of Truth for all blog categories, zero duplicate strings
-export type CategoryKey = 'tech' | 'engineering' | 'math' | 'thoughts';
+export type CategoryKey = 'tech' | 'engineering' | 'math' | 'thoughts' | 'learnings';
 
 export interface CategoryInfo {
   key: CategoryKey;
@@ -38,9 +38,16 @@ export const CATEGORIES: Record<CategoryKey, CategoryInfo> = {
     desc: 'Notes on software craftsmanship, engineering mindset, and personal observations.',
     badgeClasses: 'bg-amber-50 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300 border-amber-200 dark:border-amber-800/80',
   },
+  learnings: {
+    key: 'learnings',
+    label: 'Learnings',
+    title: 'Learnings & Study Sessions',
+    desc: 'Living study sessions (LEARNINGS/leetcode), mistake-driven logs, C++ systems & DSA foundation theory, and interactive progress tracking.',
+    badgeClasses: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/80',
+  },
 };
 
-export const CATEGORY_KEYS = ['tech', 'engineering', 'math', 'thoughts'] as const;
+export const CATEGORY_KEYS = ['tech', 'engineering', 'math', 'thoughts', 'learnings'] as const;
 
 export const NAV_ITEMS = [
   { slug: 'all', label: 'All', href: '/' },
@@ -48,4 +55,5 @@ export const NAV_ITEMS = [
   { slug: 'engineering', label: 'Engineering', href: '/category/engineering' },
   { slug: 'math', label: 'Mathematics', href: '/category/math' },
   { slug: 'thoughts', label: 'Thoughts', href: '/category/thoughts' },
+  { slug: 'learnings', label: 'Learnings', href: '/category/learnings' },
 ] as const;

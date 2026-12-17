@@ -1,5 +1,5 @@
 // Minimalist, robust Service Worker for PWA offline shell & static asset caching
-const CACHE_NAME = 'tducn-v2';
+const CACHE_NAME = 'tducn-v3';
 const ASSETS_TO_CACHE = [
   '/',
   '/favicon.svg',

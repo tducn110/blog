@@ -45,6 +45,7 @@ describe('Component Reusability & Rendering Contracts', () => {
     expect(result).toContain('href="/category/engineering"');
     expect(result).toContain('href="/category/math"');
     expect(result).toContain('href="/category/thoughts"');
+    expect(result).toContain('href="/category/learnings"');
 
     // 'tech' should be marked active
     expect(result).toContain('btn-tab-active');

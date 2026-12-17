@@ -5,6 +5,7 @@ import path from 'node:path';
 describe('LEARNINGS/leetcode Static Routes, Links & Anchor Integrity', () => {
   const distDir = path.resolve(__dirname, '../../dist');
   const expectedSlugs = [
+    'category/learnings/index.html',
     'learnings/index.html',
     'learnings/leetcode/index.html',
     'learnings/leetcode/overview/index.html',
@@ -23,7 +24,7 @@ describe('LEARNINGS/leetcode Static Routes, Links & Anchor Integrity', () => {
       expect(html).not.toContain('[!NOTE]');
       expect(html).not.toContain('[!IMPORTANT]');
       expect(html).not.toContain('href="./');
-      expect(html).toContain('LEARNINGS');
+      expect(html).toContain('Learnings');
     }
   });
 
@@ -51,13 +52,14 @@ describe('LEARNINGS/leetcode Static Routes, Links & Anchor Integrity', () => {
     expect(checkedAnchors).toBeGreaterThanOrEqual(10);
   });
 
-  it('should expose LEARNINGS in Header while keeping homepage feed free of raw LeetCode logs, and index all 6 docs in search.json', () => {
+  it('should expose Learnings as a peer category alongside Engineering on Header, Pills & Sidebar, and index all 6 docs in search.json', () => {
     const homeHtml = fs.readFileSync(path.join(distDir, 'index.html'), 'utf8');
-    expect(homeHtml).toContain('href="/learnings"');
-    expect(homeHtml).not.toContain('/learnings/leetcode/0001-two-sum');
+    const engHtml = fs.readFileSync(path.join(distDir, 'category/engineering/index.html'), 'utf8');
+    expect(homeHtml).toContain('href="/category/learnings"');
+    expect(engHtml).toContain('href="/category/learnings"');
 
     const searchItems = JSON.parse(fs.readFileSync(path.join(distDir, 'search.json'), 'utf8'));
-    const learningItems = searchItems.filter((i: any) => i.section === 'LEARNINGS/leetcode');
+    const learningItems = searchItems.filter((i: any) => i.category === 'learnings' && i.section === 'LEARNINGS/leetcode');
     expect(learningItems.length).toBe(6);
   });
 });

@@ -9,6 +9,7 @@ import { getReadingTime } from '../utils/readingTime';
 import { sortPosts, selectHeroPost } from '../utils/postRanking';
 
 const allPosts = await getCollection('posts', ({ data }) => !data.draft);
+const allLearnings = await getCollection('learnings', ({ data }) => !data.draft);
 const sortedPosts = sortPosts(allPosts, 'newest', { respectPinned: true });
 
 const featuredPost = selectHeroPost(sortedPosts);
@@ -104,7 +105,9 @@ const recentPosts = sortedPosts.filter(p => p.slug !== featuredPost?.slug);
           </div>
           <div class="space-y-2">
             {Object.entries(CATEGORIES).map(([key, info]) => {
-              const count = allPosts.filter(p => p.data.category === key).length;
+              const count = key === 'learnings'
+                ? allLearnings.length
+                : allPosts.filter(p => p.data.category === key).length;
               return (
                 <a
                   href={`/category/${key}`}

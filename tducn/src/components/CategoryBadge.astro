@@ -1,7 +1,7 @@
 ---
 // ponytail: Unified clickable category badge with category-specific icon, directs to full category archive page
 import { CATEGORIES, type CategoryKey } from '../utils/categories';
-import { Terminal, Workflow, Sigma, Feather } from 'lucide-astro';
+import { Terminal, Workflow, Sigma, Feather, BookOpen } from 'lucide-astro';
 
 interface Props {
   category: CategoryKey;
@@ -17,6 +17,7 @@ const iconMap = {
   engineering: Workflow,
   math: Sigma,
   thoughts: Feather,
+  learnings: BookOpen,
 };
 const Icon = iconMap[category] || Terminal;
 ---
