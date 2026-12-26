@@ -1,5 +1,5 @@
 // ponytail: Single Source of Truth for all blog categories, zero duplicate strings
-export type CategoryKey = 'tech' | 'engineering' | 'math' | 'thoughts' | 'learnings';
+export type CategoryKey = 'tech' | 'engineering' | 'math' | 'thoughts' | 'learnings' | 'nckh';
 
 export interface CategoryInfo {
   key: CategoryKey;
@@ -45,9 +45,16 @@ export const CATEGORIES: Record<CategoryKey, CategoryInfo> = {
     desc: 'Living study sessions (LEARNINGS/leetcode), mistake-driven logs, C++ systems & DSA foundation theory, and interactive progress tracking.',
     badgeClasses: 'bg-indigo-50 dark:bg-indigo-950/60 text-indigo-800 dark:text-indigo-300 border-indigo-200 dark:border-indigo-800/80',
   },
+  nckh: {
+    key: 'nckh',
+    label: 'NCKH',
+    title: 'Scientific Research Notes (NCKH)',
+    desc: 'Daily research logs, primary-source verification audits, model selection gaps, and reading progress for image classification research.',
+    badgeClasses: 'bg-rose-50 dark:bg-rose-950/60 text-rose-800 dark:text-rose-300 border-rose-200 dark:border-rose-800/80',
+  },
 };
 
-export const CATEGORY_KEYS = ['tech', 'engineering', 'math', 'thoughts', 'learnings'] as const;
+export const CATEGORY_KEYS = ['tech', 'engineering', 'math', 'thoughts', 'learnings', 'nckh'] as const;
 
 export const NAV_ITEMS = [
   { slug: 'all', label: 'All', href: '/' },
@@ -56,4 +63,5 @@ export const NAV_ITEMS = [
   { slug: 'math', label: 'Mathematics', href: '/category/math' },
   { slug: 'thoughts', label: 'Thoughts', href: '/category/thoughts' },
   { slug: 'learnings', label: 'Learnings', href: '/category/learnings' },
+  { slug: 'nckh', label: 'NCKH', href: '/category/nckh' },
 ] as const;

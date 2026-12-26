@@ -7,7 +7,7 @@ import CategoryPills from '../../components/CategoryPills.astro';
 import Breadcrumbs from '../../components/Breadcrumbs.astro';
 import { CATEGORIES, CATEGORY_KEYS, type CategoryKey } from '../../utils/categories';
 import { getReadingTime } from '../../utils/readingTime';
-import { Terminal, Workflow, Sigma, Feather, BookOpen, Code2, ArrowRight } from 'lucide-astro';
+import { Terminal, Workflow, Sigma, Feather, BookOpen, FlaskConical, Code2, ArrowRight } from 'lucide-astro';
 
 export async function getStaticPaths() {
   return CATEGORY_KEYS.map(category => ({
@@ -29,6 +29,7 @@ const iconMap = {
   math: Sigma,
   thoughts: Feather,
   learnings: BookOpen,
+  nckh: FlaskConical,
 };
 const CategoryIcon = iconMap[category] || Terminal;
 

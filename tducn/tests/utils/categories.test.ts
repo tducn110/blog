@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest';
 import { CATEGORIES, CATEGORY_KEYS, NAV_ITEMS, type CategoryKey } from '../../src/utils/categories';
 
 describe('Categories Taxonomy & Data API Contract', () => {
-  it('should define all 5 active core categories including learnings', () => {
-    expect(CATEGORY_KEYS).toEqual(['tech', 'engineering', 'math', 'thoughts', 'learnings']);
-    expect(CATEGORY_KEYS.length).toBe(5);
+  it('should define all 6 active core categories including learnings and nckh', () => {
+    expect(CATEGORY_KEYS).toEqual(['tech', 'engineering', 'math', 'thoughts', 'learnings', 'nckh']);
+    expect(CATEGORY_KEYS.length).toBe(6);
   });
 
   it('should have complete metadata for every registered category', () => {
@@ -24,7 +24,7 @@ describe('Categories Taxonomy & Data API Contract', () => {
   });
 
   it('should have valid navigation items mapping correctly to routes', () => {
-    expect(NAV_ITEMS.length).toBe(6); // 'all' + 5 categories
+    expect(NAV_ITEMS.length).toBe(7); // 'all' + 6 categories
     expect(NAV_ITEMS[0]).toEqual({ slug: 'all', label: 'All', href: '/' });
 
     for (let i = 1; i < NAV_ITEMS.length; i++) {
